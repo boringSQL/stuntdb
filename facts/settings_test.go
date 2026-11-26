@@ -44,6 +44,17 @@ func TestMarshalSettings(t *testing.T) {
 	}
 }
 
+func TestIsPlannerSetting(t *testing.T) {
+	for _, name := range []string{"work_mem", "hash_mem_multiplier", "max_parallel_workers", "max_parallel_workers_per_gather", "enable_seqscan"} {
+		if !facts.IsPlannerSetting(name) {
+			t.Errorf("%s is missing", name)
+		}
+	}
+	if facts.IsPlannerSetting("track_io_timing") {
+		t.Error("track_io_timing is not a planner setting")
+	}
+}
+
 func TestOpenRejectsForeignKey(t *testing.T) {
 	dir := copyFixture(t)
 	path := filepath.Join(dir, facts.SettingsFile)

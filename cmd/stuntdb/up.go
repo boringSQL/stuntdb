@@ -92,6 +92,9 @@ func upWith(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	for _, entry := range slices.Concat(statsSkipped, settingsSkipped) {
 		fmt.Fprintf(stdout, "skipped  %s\n", entry)
 	}
+	for _, note := range captured.Meta.Omitted {
+		fmt.Fprintf(stdout, "omitted  %s\n", note)
+	}
 
 	if len(options.command) == 0 {
 		<-ctx.Done()

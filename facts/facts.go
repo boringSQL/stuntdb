@@ -44,6 +44,8 @@ type (
 		Stats    []byte
 		Settings []byte
 		Schema   []byte
+		// opaque to stuntdb; round-trips but stays outside the hash
+		Workload []byte
 	}
 )
 
@@ -56,23 +58,25 @@ func Open(dir string) (*Facts, error) {
 	if err := json.Unmarshal(raw, &f.Meta); err != nil {
 		return nil, fmt.Errorf("%s: %s: %w", dir, MetaFile, err)
 	}
-	for _, name := range []string{StatsFile, SettingsFile} {
-		data, err := os.ReadFile(filepath.Join(dir, name))
-		if err != nil {
-			return nil, fmt.Errorf("%s: %s is required: %w", dir, name, err)
+	for _, file := range []struct {
+		name     string
+		dst      *[]byte
+		required bool
+	}{
+		{StatsFile, &f.Stats, true},
+		{SettingsFile, &f.Settings, true},
+		{SchemaFile, &f.Schema, false},
+		{WorkloadFile, &f.Workload, false},
+	} {
+		data, err := os.ReadFile(filepath.Join(dir, file.name))
+		switch {
+		case err == nil:
+			*file.dst = data
+		case file.required:
+			return nil, fmt.Errorf("%s: %s is required: %w", dir, file.name, err)
+		case !errors.Is(err, fs.ErrNotExist):
+			return nil, fmt.Errorf("%s: %w", dir, err)
 		}
-		if name == StatsFile {
-			f.Stats = data
-		} else {
-			f.Settings = data
-		}
-	}
-	schema, err := os.ReadFile(filepath.Join(dir, SchemaFile))
-	switch {
-	case err == nil:
-		f.Schema = schema
-	case !errors.Is(err, fs.ErrNotExist):
-		return nil, fmt.Errorf("%s: %w", dir, err)
 	}
 	if err := f.Validate(); err != nil {
 		return nil, err
@@ -135,12 +139,14 @@ func (f *Facts) Validate() error {
 	return nil
 }
 
+type file struct {
+	name string
+	data []byte
+}
+
 func (f *Facts) Hash() string {
 	manifest := sha256.New()
-	files := []struct {
-		name string
-		data []byte
-	}{
+	files := []file{
 		{StatsFile, f.Stats},
 		{SettingsFile, f.Settings},
 		{SchemaFile, f.Schema},
@@ -159,21 +165,17 @@ func writeFiles(dir string, f *Facts) error {
 	if err != nil {
 		return err
 	}
-	files := []struct {
-		name string
-		data []byte
-	}{
+	files := []file{
 		{MetaFile, append(meta, '\n')},
 		{StatsFile, f.Stats},
 		{SettingsFile, f.Settings},
-	}
-	if f.Schema != nil {
-		files = append(files, struct {
-			name string
-			data []byte
-		}{SchemaFile, f.Schema})
+		{SchemaFile, f.Schema},
+		{WorkloadFile, f.Workload},
 	}
 	for _, file := range files {
+		if file.data == nil {
+			continue
+		}
 		if err := os.WriteFile(filepath.Join(dir, file.name), file.data, 0o644); err != nil {
 			return err
 		}

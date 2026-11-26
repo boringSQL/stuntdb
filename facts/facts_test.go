@@ -40,6 +40,21 @@ func TestOpen(t *testing.T) {
 	if len(f.Stats) == 0 || len(f.Settings) == 0 || len(f.Schema) == 0 {
 		t.Errorf("stats %d bytes, settings %d, schema %d", len(f.Stats), len(f.Settings), len(f.Schema))
 	}
+	if len(f.Workload) == 0 {
+		t.Error("workload.json was not read")
+	}
+}
+
+func TestWorkloadIsOutsideTheHash(t *testing.T) {
+	f, err := facts.Open(fixtureDir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	without := f.Hash()
+	f.Workload = []byte(`{"schema_version":"1","clusters":[]}`)
+	if got := f.Hash(); got != without {
+		t.Errorf("workload moved the hash: %s -> %s", without, got)
+	}
 }
 
 func TestRoundTrip(t *testing.T) {
@@ -48,7 +63,7 @@ func TestRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	out := filepath.Join(t.TempDir(), "copy.facts")
-	written := &facts.Facts{Meta: orig.Meta, Stats: orig.Stats, Settings: orig.Settings, Schema: orig.Schema}
+	written := &facts.Facts{Meta: orig.Meta, Stats: orig.Stats, Settings: orig.Settings, Schema: orig.Schema, Workload: orig.Workload}
 	if err := facts.Write(out, written); err != nil {
 		t.Fatal(err)
 	}
@@ -56,13 +71,13 @@ func TestRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !bytes.Equal(back.Stats, orig.Stats) || !bytes.Equal(back.Settings, orig.Settings) || !bytes.Equal(back.Schema, orig.Schema) {
+	if !bytes.Equal(back.Stats, orig.Stats) || !bytes.Equal(back.Settings, orig.Settings) || !bytes.Equal(back.Schema, orig.Schema) || !bytes.Equal(back.Workload, orig.Workload) {
 		t.Error("the files changed on the way through")
 	}
 	if back.Hash() != orig.Hash() {
 		t.Errorf("hash = %s, want %s", back.Hash(), orig.Hash())
 	}
-	for _, name := range []string{facts.MetaFile, facts.StatsFile, facts.SettingsFile, facts.SchemaFile} {
+	for _, name := range []string{facts.MetaFile, facts.StatsFile, facts.SettingsFile, facts.SchemaFile, facts.WorkloadFile} {
 		want, err := os.ReadFile(filepath.Join(fixtureDir, name))
 		if err != nil {
 			t.Fatal(err)
@@ -74,9 +89,6 @@ func TestRoundTrip(t *testing.T) {
 		if !bytes.Equal(got, want) {
 			t.Errorf("%s is not the file it was written from:\n%s", name, got)
 		}
-	}
-	if _, err := os.Stat(filepath.Join(out, facts.WorkloadFile)); !os.IsNotExist(err) {
-		t.Errorf("%s was copied, but it is not ours", facts.WorkloadFile)
 	}
 }
 

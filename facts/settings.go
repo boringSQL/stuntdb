@@ -75,6 +75,10 @@ var extraSettings = []string{
 	"max_parallel_workers_per_gather",
 }
 
+func IsPlannerSetting(name string) bool {
+	return slices.Contains(plannerSettings, name)
+}
+
 func CaptureSettings(db *sql.DB) (map[string]string, error) {
 	rows, err := db.Query(query("planner-settings"), extraSettings)
 	if err != nil {
@@ -103,7 +107,7 @@ func LoadSettings(data []byte) (map[string]string, error) {
 	}
 	settings := make(map[string]string, len(raw))
 	for name, value := range raw {
-		if !slices.Contains(plannerSettings, name) {
+		if !IsPlannerSetting(name) {
 			return nil, fmt.Errorf("%q is not a planner setting", name)
 		}
 		text, ok := value.(string)

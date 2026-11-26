@@ -44,6 +44,9 @@ func runFacts(args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "%-12s%d tables, %d indexes\n", "schema", counts.Tables, counts.Indexes)
 	fmt.Fprintf(stdout, "wrote %s   postgres %s   %s   %s\n",
 		captured.Dir, captured.Meta.Server, captured.Meta.Captured.Format("2006-01-02"), maskedText(captured.Meta.Masked))
+	for _, note := range captured.Meta.Omitted {
+		fmt.Fprintf(stdout, "omitted  %s\n", note)
+	}
 	return exitOK
 }
 
