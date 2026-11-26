@@ -1,0 +1,56 @@
+== s01_customer_summary
+Limit
+  GroupAggregate
+    Merge Left Join
+      Index Scan using customers_pkey on customers c
+      Index Scan using orders_customer_idx on orders o
+== s02_unused_coupons
+Gather Merge
+  Sort
+    Parallel Hash Right Anti Join
+      Parallel Seq Scan on orders o
+      Parallel Hash
+        Parallel Index Only Scan using coupons_pkey on coupons k
+== s03_orders_by_day
+Sort
+  Bitmap Heap Scan on orders
+    Bitmap Index Scan on orders_tenant_created_idx
+== s04_latest_orders
+Limit
+  Incremental Sort
+    Index Scan Backward using orders_tenant_created_idx on orders
+== s05_orders_with_sku
+Gather Merge
+  Sort
+    Parallel Hash Semi Join
+      Parallel Seq Scan on orders o
+      Parallel Hash
+        Parallel Bitmap Heap Scan on order_items i
+          Bitmap Index Scan on order_items_sku_idx
+== s06_customer_orders
+Sort
+  Bitmap Heap Scan on orders
+    Bitmap Index Scan on orders_customer_idx
+== s07_fraud_queue
+Sort
+  Index Scan using orders_status_idx on orders
+== s08_orders_by_status
+Index Scan using orders_pkey on orders
+== s09_tenant_customer_items
+Limit
+  Sort
+    GroupAggregate
+      Gather Merge
+        Sort
+          Nested Loop
+            Parallel Hash Join
+              Parallel Bitmap Heap Scan on orders o
+                Bitmap Index Scan on orders_tenant_created_idx
+              Parallel Hash
+                Parallel Seq Scan on customers c
+            Index Scan using order_items_order_idx on order_items i
+== s10_order_count
+Finalize Aggregate
+  Gather
+    Partial Aggregate
+      Parallel Index Only Scan using orders_tenant_created_idx on orders

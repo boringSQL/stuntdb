@@ -31,8 +31,8 @@ CREATE TABLE public.coupons (
     code text NOT NULL,
     discount integer NOT NULL
 );
-ALTER TABLE ONLY public.coupons ALTER COLUMN code SET (pg_attver=29171888);
-ALTER TABLE ONLY public.coupons ALTER COLUMN discount SET (pg_attver=29171888);
+ALTER TABLE ONLY public.coupons ALTER COLUMN code SET (pg_attver=2794408744);
+ALTER TABLE ONLY public.coupons ALTER COLUMN discount SET (pg_attver=2794408744);
 
 
 --
@@ -45,10 +45,10 @@ CREATE TABLE public.customers (
     email text NOT NULL,
     created_at timestamp with time zone NOT NULL
 );
-ALTER TABLE ONLY public.customers ALTER COLUMN id SET (pg_attver=29145080);
-ALTER TABLE ONLY public.customers ALTER COLUMN tenant_id SET (pg_attver=29145080);
-ALTER TABLE ONLY public.customers ALTER COLUMN email SET (pg_attver=29145080);
-ALTER TABLE ONLY public.customers ALTER COLUMN created_at SET (pg_attver=29145080);
+ALTER TABLE ONLY public.customers ALTER COLUMN id SET (pg_attver=2794381960);
+ALTER TABLE ONLY public.customers ALTER COLUMN tenant_id SET (pg_attver=2794381960);
+ALTER TABLE ONLY public.customers ALTER COLUMN email SET (pg_attver=2794381960);
+ALTER TABLE ONLY public.customers ALTER COLUMN created_at SET (pg_attver=2794381960);
 
 
 --
@@ -61,10 +61,10 @@ CREATE TABLE public.order_items (
     qty integer NOT NULL,
     price numeric(10,2) NOT NULL
 );
-ALTER TABLE ONLY public.order_items ALTER COLUMN order_id SET (pg_attver=29219128);
-ALTER TABLE ONLY public.order_items ALTER COLUMN sku SET (pg_attver=29219128);
-ALTER TABLE ONLY public.order_items ALTER COLUMN qty SET (pg_attver=29219128);
-ALTER TABLE ONLY public.order_items ALTER COLUMN price SET (pg_attver=29219128);
+ALTER TABLE ONLY public.order_items ALTER COLUMN order_id SET (pg_attver=2794456008);
+ALTER TABLE ONLY public.order_items ALTER COLUMN sku SET (pg_attver=2794456008);
+ALTER TABLE ONLY public.order_items ALTER COLUMN qty SET (pg_attver=2794456008);
+ALTER TABLE ONLY public.order_items ALTER COLUMN price SET (pg_attver=2794456008);
 
 
 --
@@ -80,13 +80,13 @@ CREATE TABLE public.orders (
     created_at timestamp with time zone NOT NULL,
     coupon_code text
 );
-ALTER TABLE ONLY public.orders ALTER COLUMN id SET (pg_attver=29187608);
-ALTER TABLE ONLY public.orders ALTER COLUMN tenant_id SET (pg_attver=29187608);
-ALTER TABLE ONLY public.orders ALTER COLUMN customer_id SET (pg_attver=29187608);
-ALTER TABLE ONLY public.orders ALTER COLUMN status SET (pg_attver=29187608);
-ALTER TABLE ONLY public.orders ALTER COLUMN total SET (pg_attver=29187608);
-ALTER TABLE ONLY public.orders ALTER COLUMN created_at SET (pg_attver=29187608);
-ALTER TABLE ONLY public.orders ALTER COLUMN coupon_code SET (pg_attver=29187608);
+ALTER TABLE ONLY public.orders ALTER COLUMN id SET (pg_attver=2794424488);
+ALTER TABLE ONLY public.orders ALTER COLUMN tenant_id SET (pg_attver=2794424488);
+ALTER TABLE ONLY public.orders ALTER COLUMN customer_id SET (pg_attver=2794424488);
+ALTER TABLE ONLY public.orders ALTER COLUMN status SET (pg_attver=2794424488);
+ALTER TABLE ONLY public.orders ALTER COLUMN total SET (pg_attver=2794424488);
+ALTER TABLE ONLY public.orders ALTER COLUMN created_at SET (pg_attver=2794424488);
+ALTER TABLE ONLY public.orders ALTER COLUMN coupon_code SET (pg_attver=2794424488);
 
 
 --
@@ -98,9 +98,9 @@ CREATE TABLE public.tenants (
     name text NOT NULL,
     plan text NOT NULL
 );
-ALTER TABLE ONLY public.tenants ALTER COLUMN id SET (pg_attver=29128144);
-ALTER TABLE ONLY public.tenants ALTER COLUMN name SET (pg_attver=29128144);
-ALTER TABLE ONLY public.tenants ALTER COLUMN plan SET (pg_attver=29128144);
+ALTER TABLE ONLY public.tenants ALTER COLUMN id SET (pg_attver=2794365024);
+ALTER TABLE ONLY public.tenants ALTER COLUMN name SET (pg_attver=2794365024);
+ALTER TABLE ONLY public.tenants ALTER COLUMN plan SET (pg_attver=2794365024);
 
 
 --
