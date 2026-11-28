@@ -14,6 +14,7 @@ type Database struct {
 	name   string
 	uri    string
 	role   string
+	stats  []byte
 }
 
 func (s *Server) Create(ctx context.Context) (*Database, error) {

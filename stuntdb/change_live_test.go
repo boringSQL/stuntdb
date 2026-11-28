@@ -106,6 +106,93 @@ func write(t *testing.T, file, content string) {
 	}
 }
 
+func TestChangeApplyReappliesStatistics(t *testing.T) {
+	ctx := context.Background()
+	db := created(t, open(t))
+	if err := db.Load(ctx, labSchema(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Inject(ctx, labStats(t)); err != nil {
+		t.Fatal(err)
+	}
+
+	change := db.Change()
+	if err := change.Apply(ctx, writeScript(t, "drop index orders_status_idx;\n")); err != nil {
+		t.Fatal(err)
+	}
+	if len(change.Skipped()) == 0 || change.Skipped()[0].Subject != "public.orders_status_idx" {
+		t.Errorf("skipped = %v", change.Skipped())
+	}
+
+	stunt := connect(t, db.Name())
+	rows, err := stunt.Query(`explain (format text)
+		select id, tenant_id, total from orders
+		where status = 'fraud_review'
+		order by id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var plan []string
+	for rows.Next() {
+		var line string
+		if err := rows.Scan(&line); err != nil {
+			t.Fatal(err)
+		}
+		plan = append(plan, line)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if text := strings.Join(plan, "\n"); !strings.Contains(text, "Seq Scan on orders") {
+		t.Errorf("fraud queue plan = %q", text)
+	}
+
+	var tableRows float64
+	if err := stunt.QueryRow("select reltuples from pg_class where relname = 'orders'").Scan(&tableRows); err != nil {
+		t.Fatal(err)
+	}
+	if tableRows != 2000000 {
+		t.Errorf("orders has %v rows", tableRows)
+	}
+}
+
+func TestChangeApplySizesNewIndex(t *testing.T) {
+	ctx := context.Background()
+	db := created(t, open(t))
+	if err := db.Load(ctx, labSchema(t)); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := db.Inject(ctx, labStats(t)); err != nil {
+		t.Fatal(err)
+	}
+
+	change := db.Change()
+	if err := change.Apply(ctx, writeScript(t, "create index orders_total_idx on orders(total);\n")); err != nil {
+		t.Fatal(err)
+	}
+	var sized bool
+	for _, name := range change.Sized() {
+		if name == "public.orders_total_idx" {
+			sized = true
+		}
+	}
+	if !sized {
+		t.Errorf("sized = %v", change.Sized())
+	}
+
+	stunt := connect(t, db.Name())
+	var pages int64
+	var rows float64
+	err := stunt.QueryRow("select relpages, reltuples from pg_class where relname = 'orders_total_idx'").Scan(&pages, &rows)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if pages != 9766 || rows != 2000000 {
+		t.Errorf("orders_total_idx = %d pages, %v rows", pages, rows)
+	}
+}
+
 func writeScript(t *testing.T, script string) string {
 	t.Helper()
 	file := filepath.Join(t.TempDir(), "change.sql")

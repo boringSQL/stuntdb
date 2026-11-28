@@ -12,6 +12,7 @@ import (
 )
 
 func (d *Database) Inject(ctx context.Context, stats []byte) ([]Skipped, error) {
+	d.stats = stats
 	db, err := d.open(ctx)
 	if err != nil {
 		return nil, err
