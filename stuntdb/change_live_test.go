@@ -2,6 +2,7 @@ package stuntdb_test
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -35,6 +36,73 @@ func TestChangeApplyRejectsBadSQL(t *testing.T) {
 	err := db.Change().Apply(context.Background(), writeScript(t, "nonsense;\n"))
 	if err == nil || !strings.Contains(err.Error(), "syntax error") {
 		t.Errorf("err = %v", err)
+	}
+}
+
+func TestChangeApplyCmd(t *testing.T) {
+	ctx := context.Background()
+	db := created(t, open(t))
+	if err := db.Load(ctx, []byte(`
+create table schema_migrations(version text primary key);
+insert into schema_migrations values ('0001');
+create table orders(id bigint primary key, status text);
+`)); err != nil {
+		t.Fatal(err)
+	}
+
+	dir := t.TempDir()
+	write(t, filepath.Join(dir, "Makefile"), `migrate:
+	psql "$$DATABASE_URL" -q -v ON_ERROR_STOP=1 -f 0002.sql
+`)
+	write(t, filepath.Join(dir, "0002.sql"), `
+create index orders_status_idx on orders(status);
+insert into schema_migrations values ('0002');
+`)
+	if err := db.Change().ApplyCmd(ctx, fmt.Sprintf("make -C %q migrate", dir)); err != nil {
+		t.Fatal(err)
+	}
+
+	stunt := connect(t, db.Name())
+	rows, err := stunt.Query("select version from schema_migrations order by version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer rows.Close()
+	var versions []string
+	for rows.Next() {
+		var version string
+		if err := rows.Scan(&version); err != nil {
+			t.Fatal(err)
+		}
+		versions = append(versions, version)
+	}
+	if err := rows.Err(); err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.Join(versions, ","); got != "0001,0002" {
+		t.Errorf("versions = %q", got)
+	}
+
+	var exists bool
+	if err := stunt.QueryRow("select exists (select 1 from pg_class where relname = 'orders_status_idx')").Scan(&exists); err != nil {
+		t.Fatal(err)
+	}
+	if !exists {
+		t.Fatal("orders_status_idx is missing")
+	}
+}
+
+func TestChangeApplyCmdFails(t *testing.T) {
+	db := created(t, open(t))
+	if err := db.Change().ApplyCmd(context.Background(), "exit 1"); err == nil {
+		t.Fatal("a failing command did not stop the change")
+	}
+}
+
+func write(t *testing.T, file, content string) {
+	t.Helper()
+	if err := os.WriteFile(file, []byte(content), 0o600); err != nil {
+		t.Fatal(err)
 	}
 }
 

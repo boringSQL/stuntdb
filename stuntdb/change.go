@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/exec"
+	"strings"
 
 	"github.com/boringsql/stuntdb/facts"
 	"github.com/boringsql/stuntdb/internal/psql"
@@ -44,6 +46,27 @@ func (c *Change) Apply(ctx context.Context, file string) error {
 	}
 	if err := tool.Run(ctx, c.db.uri, script); err != nil {
 		return fmt.Errorf("apply %s: %w", file, err)
+	}
+	return nil
+}
+
+func (c *Change) ApplyCmd(ctx context.Context, command string) error {
+	cmd := exec.CommandContext(ctx, "/bin/sh", "-c", command)
+	cmd.Stdin = os.Stdin
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	env := os.Environ()
+	for i, entry := range env {
+		if strings.HasPrefix(entry, "DATABASE_URL=") {
+			env = append(env[:i], env[i+1:]...)
+			break
+		}
+	}
+	cmd.Env = append(env, "DATABASE_URL="+c.db.uri)
+
+	if err := cmd.Run(); err != nil {
+		return fmt.Errorf("apply command %q: %w", command, err)
 	}
 	return nil
 }
