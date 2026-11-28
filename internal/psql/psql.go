@@ -33,8 +33,12 @@ func Find() (*Tool, error) {
 }
 
 func (t *Tool) Load(ctx context.Context, uri string, script []byte, serverMajor int) error {
+	return t.Run(ctx, uri, t.filter(script, serverMajor))
+}
+
+func (t *Tool) Run(ctx context.Context, uri string, script []byte) error {
 	cmd := exec.CommandContext(ctx, t.Path, "-X", "-q", "-v", "ON_ERROR_STOP=1", "--dbname", uri, "-f", "-")
-	cmd.Stdin = bytes.NewReader(t.filter(script, serverMajor))
+	cmd.Stdin = bytes.NewReader(script)
 	cmd.Stdout = io.Discard
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
