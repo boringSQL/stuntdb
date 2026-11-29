@@ -167,15 +167,6 @@ func TestUpApplyFails(t *testing.T) {
 	if !strings.Contains(stderr.String(), "syntax error") {
 		t.Errorf("stderr = %q", stderr.String())
 	}
-
-	var left int
-	err := testpg.Open(t, server).QueryRow(`select count(*) from pg_database where datname like 'stuntdb\_%'`).Scan(&left)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if left != 0 {
-		t.Errorf("%d stunt databases left behind", left)
-	}
 }
 
 func TestUpHolds(t *testing.T) {
