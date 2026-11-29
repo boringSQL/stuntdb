@@ -132,6 +132,52 @@ func TestUpCommandExitCode(t *testing.T) {
 	assertGone(t, name)
 }
 
+func TestUpApply(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "drop.sql")
+	if err := os.WriteFile(script, []byte("drop index orders_status_idx;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	server := testpg.Admin(t)
+	var stdout, stderr bytes.Buffer
+	args := []string{"up", labFacts, "--server", server, "--apply", script}
+	args = append(args, "--", "sh", "-c",
+		`psql "$DATABASE_URL" -Atc "explain select * from orders where status = 'fraud_review' order by id"`)
+	code := runUp(args, &stdout, &stderr)
+	if code != exitOK {
+		t.Fatalf("exit code = %d: %s", code, stderr.String())
+	}
+	if !strings.Contains(stdout.String(), "Seq Scan on orders") {
+		t.Errorf("plan after the apply:\n%s", stdout.String())
+	}
+	name := databaseName(t, strings.Split(stdout.String(), "\n")[0])
+	assertGone(t, name)
+}
+
+func TestUpApplyFails(t *testing.T) {
+	script := filepath.Join(t.TempDir(), "bad.sql")
+	if err := os.WriteFile(script, []byte("nonsense;\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	server := testpg.Admin(t)
+	var stdout, stderr bytes.Buffer
+	code := runUp([]string{"up", labFacts, "--server", server, "--apply", script, "--", "true"}, &stdout, &stderr)
+	if code != exitTrouble {
+		t.Fatalf("exit code = %d: %s", code, stderr.String())
+	}
+	if !strings.Contains(stderr.String(), "syntax error") {
+		t.Errorf("stderr = %q", stderr.String())
+	}
+
+	var left int
+	err := testpg.Open(t, server).QueryRow(`select count(*) from pg_database where datname like 'stuntdb\_%'`).Scan(&left)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if left != 0 {
+		t.Errorf("%d stunt databases left behind", left)
+	}
+}
+
 func TestUpHolds(t *testing.T) {
 	server := testpg.Admin(t)
 	cmd := exec.Command(os.Args[0], "-test.run=^TestUpHelper$")

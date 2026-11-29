@@ -17,13 +17,20 @@ import (
 	"github.com/boringsql/stuntdb/stuntdb"
 )
 
-var errUpUsage = errors.New("usage: stuntdb up <facts> [--server <uri>] [--schema <file>] [-- <command>]")
+var errUpUsage = errors.New("usage: stuntdb up <facts> [--server <uri>] [--schema <file>] [--set name=value] [--apply <file>] [--apply-cmd <command>] [-- <command>]")
 
 type upOptions struct {
 	facts   string
 	schema  string
 	server  string
+	sets    []string
+	applies []apply
 	command []string
+}
+
+type apply struct {
+	cmd  bool
+	text string
 }
 
 func runUp(args []string, stdout, stderr io.Writer) int {
@@ -80,6 +87,26 @@ func upWith(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return fail(stderr, err.Error())
 	}
+
+	change := db.Change()
+	for _, set := range options.sets {
+		parts := strings.SplitN(set, "=", 2)
+		if err := change.Set(ctx, parts[0], parts[1]); err != nil {
+			return fail(stderr, err.Error())
+		}
+	}
+	for _, a := range options.applies {
+		switch a.cmd {
+		case true:
+			err = change.ApplyCmd(ctx, a.text)
+		default:
+			err = change.Apply(ctx, a.text)
+		}
+		if err != nil {
+			return fail(stderr, err.Error())
+		}
+	}
+
 	role, err := db.ReadOnly(ctx)
 	if err != nil {
 		return fail(stderr, err.Error())
@@ -89,8 +116,16 @@ func upWith(ctx context.Context, args []string, stdout, stderr io.Writer) int {
 	fmt.Fprintf(stdout, "plans like production as of %s. Statistics are %s.\n",
 		captured.Meta.Captured.Format("2006-01-02"), maskedText(captured.Meta.Masked))
 	fmt.Fprintln(stdout, "Empty tables: plan here, do not execute. Read-only. Ctrl-C drops it.")
-	for _, entry := range slices.Concat(statsSkipped, settingsSkipped) {
+	skipped := slices.Concat(statsSkipped, settingsSkipped)
+	skipped = append(skipped, change.Skipped()...)
+	for _, entry := range skipped {
 		fmt.Fprintf(stdout, "skipped  %s\n", entry)
+	}
+	for _, name := range change.Sized() {
+		fmt.Fprintf(stdout, "sized    %s\n", name)
+	}
+	for _, name := range change.Unknown() {
+		fmt.Fprintf(stdout, "unknown  %s\n", name)
 	}
 	for _, note := range captured.Meta.Omitted {
 		fmt.Fprintf(stdout, "omitted  %s\n", note)
@@ -122,6 +157,24 @@ func parseUp(args []string) (upOptions, error) {
 				return options, errUpUsage
 			}
 			options.server = rest[i+1]
+			i++
+		case arg == "--set":
+			if i+1 == len(rest) || !strings.Contains(rest[i+1], "=") {
+				return options, errUpUsage
+			}
+			options.sets = append(options.sets, rest[i+1])
+			i++
+		case arg == "--apply":
+			if i+1 == len(rest) {
+				return options, errUpUsage
+			}
+			options.applies = append(options.applies, apply{text: rest[i+1]})
+			i++
+		case arg == "--apply-cmd":
+			if i+1 == len(rest) {
+				return options, errUpUsage
+			}
+			options.applies = append(options.applies, apply{cmd: true, text: rest[i+1]})
 			i++
 		case strings.HasPrefix(arg, "-"):
 			return options, errUpUsage

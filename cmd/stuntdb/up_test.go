@@ -16,7 +16,11 @@ func TestUpUsage(t *testing.T) {
 		{name: "two facts", args: []string{"up", "a.facts", "b.facts"}},
 		{name: "schema without a file", args: []string{"up", "lab.facts", "--schema"}},
 		{name: "server without a uri", args: []string{"up", "lab.facts", "--server"}},
-		{name: "unknown flag", args: []string{"up", "lab.facts", "--set", "work_mem=8MB"}},
+		{name: "unknown flag", args: []string{"up", "lab.facts", "--grow"}},
+		{name: "set without a value", args: []string{"up", "lab.facts", "--set"}},
+		{name: "set without an equals sign", args: []string{"up", "lab.facts", "--set", "work_mem"}},
+		{name: "apply without a file", args: []string{"up", "lab.facts", "--apply"}},
+		{name: "apply-cmd without a command", args: []string{"up", "lab.facts", "--apply-cmd"}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
