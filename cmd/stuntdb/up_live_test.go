@@ -49,8 +49,8 @@ func TestUpTranscript(t *testing.T) {
 		t.Errorf("line 3 = %q, want %q", lines[2], want)
 	}
 	for i, line := range lines[3 : len(lines)-1] {
-		if !strings.HasPrefix(line, "skipped  ") {
-			t.Errorf("line %d = %q, want a skipped line", i+4, line)
+		if !strings.HasPrefix(line, "skipped  ") && !strings.HasPrefix(line, "omitted  ") {
+			t.Errorf("line %d = %q, want a skipped or omitted line", i+4, line)
 		}
 	}
 	if got := lines[len(lines)-1]; got != name {

@@ -20,7 +20,7 @@ func TestFactsTranscript(t *testing.T) {
 	}
 
 	lines := strings.Split(strings.TrimSpace(stdout.String()), "\n")
-	if len(lines) != 4 {
+	if len(lines) < 4 {
 		t.Fatalf("transcript has %d lines:\n%s", len(lines), stdout.String())
 	}
 	for i, prefix := range []string{"statistics  ", "settings    ", "schema      ", "wrote "} {
@@ -39,6 +39,11 @@ func TestFactsTranscript(t *testing.T) {
 	}
 	if !strings.Contains(lines[3], dir) || !strings.Contains(lines[3], "not masked") {
 		t.Errorf("wrote line = %q", lines[3])
+	}
+	for i, line := range lines[4:] {
+		if !strings.HasPrefix(line, "omitted  ") {
+			t.Errorf("line %d = %q, want an omitted line", i+5, line)
+		}
 	}
 
 	captured, err := facts.Open(dir)
